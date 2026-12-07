@@ -138,6 +138,10 @@ describe("Configurable LLM providers (providers/*)", () => {
                         http_headers: expect.objectContaining({
                             "Authorization": "Bearer super-secret",
                             "X-Client-Feature-ID": "codex",
+                            // Client attribution for responses-vllm-proxy
+                            // (per-request log lines + OTel span attrs).
+                            "X-Client-Name": "codex-acp",
+                            "X-Client-Id": expect.stringMatching(/^[0-9a-f]{8}$/),
                         }),
                     }),
                 }),

@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import {CODEX_API_KEY_ENV_VAR, GatewayAuthMethod, isCodexAuthRequest, OPENAI_API_KEY_ENV_VAR} from "./CodexAuthMethod";
 import type {EmbeddedResourceResource} from "@agentclientprotocol/sdk";
 import * as acp from "@agentclientprotocol/sdk";
@@ -51,6 +52,14 @@ import type {ModeKind} from "./app-server/ModeKind";
  * the `gateway` auth method; it maps to a Codex `model_providers` entry.
  */
 export const CUSTOM_GATEWAY_PROVIDER_ID = "custom-gateway";
+
+/**
+ * Per-adapter-process client instance id, sent as `X-Client-Id` on every
+ * gateway request. responses-vllm-proxy prints the `X-Client-Name`/`X-Client-Id`
+ * pair in every log line and OTel span (`client.name`/`client.id`), so Langfuse
+ * can distinguish this adapter from other clients of the same proxy.
+ */
+const CLIENT_INSTANCE_ID = randomUUID().slice(0, 8);
 
 /**
  * ACP `LlmProtocol` values Codex can route through the custom gateway, mapped to
@@ -257,6 +266,10 @@ export class CodexAcpClient {
             : "User-provided gateway";
         const headers: Record<string, string> = {
             "X-Client-Feature-ID": "codex",
+            // Client attribution for responses-vllm-proxy (per-request log
+            // lines + OTel span attrs). Client-supplied headers still win.
+            "X-Client-Name": "codex-acp",
+            "X-Client-Id": CLIENT_INSTANCE_ID,
             ...params.headers,
         };
 
